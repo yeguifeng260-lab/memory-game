@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<title>记忆翻牌游戏 Pro</title>
+
+<style>
+body {
+  font-family: Arial;
+  text-align: center;
+  background: #1e1e1e;
+  color: white;
+}
+
+h1 {
+  margin: 10px;
+}
+
+#timer {
+  margin-bottom: 10px;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(4, 80px);
+  gap: 10px;
+  justify-content: center;
+}
+
+.card {
+  width: 80px;
+  height: 80px;
+  perspective: 600px;
+}
+
+.inner {
+  width: 100%;
+  height: 100%;
+  transition: transform 0.5s;
+  transform-style: preserve-3d;
+  position: relative;
+}
+
+.card.flipped .inner {
+  transform: rotateY(180deg);
+}
+
+.front, .back {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  font-size: 30px;
+  border-radius: 8px;
+}
+
+.front {
+  background: #444;
+}
+
+.back {
+  background: white;
+  color: black;
+  transform: rotateY(180deg);
+}
+
+/* 手机适配 */
+@media (max-width: 500px) {
+  .grid {
+    grid-template-columns: repeat(4, 60px);
+  }
+  .card {
+    width: 60px;
+    height: 60px;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<h1>记忆翻牌游戏 Pro</h1>
+<div id="timer">时间：0 秒</div>
+<div class="grid" id="game"></div>
+
+<script>
+const emojis = ['🍎','🍌','🍇','🍉','🍒','🥝','🍍','🍑'];
+let cards = [...emojis, ...emojis];
+cards.sort(() => 0.5 - Math.random());
+
+let first = null;
+let second = null;
+let lock = false;
+let matched = 0;
+
+let startTime = Date.now();
+let timerInterval = setInterval(updateTimer, 1000);
+
+function updateTimer() {
+  const seconds = Math.floor((Date.now() - startTime)/1000);
+  document.getElementById("timer").innerText = "时间：" + seconds + " 秒";
+}
+
+const game = document.getElementById("game");
+
+cards.forEach((emoji) => {
+  const card = document.createElement("div");
+  card.className = "card";
+
+  card.innerHTML = `
+    <div class="inner">
+      <div class="front"></div>
+      <div class="back">${emoji}</div>
+    </div>
+  `;
+
+  card.dataset.value = emoji;
+
+  card.onclick = () => {
+    if (lock || card.classList.contains("flipped")) return;
+
+    card.classList.add("flipped");
+
+    if (!first) {
+      first = card;
+    } else {
+      second = card;
+      lock = true;
+
+      if (first.dataset.value === second.dataset.value) {
+        matched += 2;
+
+        first = null;
+        second = null;
+        lock = false;
+
+        // 🎉 胜利检测
+        if (matched === cards.length) {
+          clearInterval(timerInterval);
+          const time = Math.floor((Date.now() - startTime)/1000);
+
+          saveScore(time);
+
+          setTimeout(() => {
+            alert("🎉 你赢了！用时 " + time + " 秒");
+          }, 300);
+        }
+
+      } else {
+        setTimeout(() => {
+          first.classList.remove("flipped");
+          second.classList.remove("flipped");
+
+          first = null;
+          second = null;
+          lock = false;
+        }, 800);
+      }
+    }
+  };
+
+  game.appendChild(card);
+});
+
+
+// 🏆 排行榜（本地存储）
+function saveScore(time) {
+  let scores = JSON.parse(localStorage.getItem("scores")) || [];
+  scores.push(time);
+  scores.sort((a,b)=>a-b);
+  scores = scores.slice(0,5);
+  localStorage.setItem("scores", JSON.stringify(scores));
+
+  console.log("🏆 排行榜:", scores);
+}
+</script>
+
+</body>
+</html>
